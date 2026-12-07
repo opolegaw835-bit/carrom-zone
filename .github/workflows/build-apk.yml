@@ -5,9 +5,6 @@ on:
     branches: [main, master]
   workflow_dispatch:
 
-env:
-  GODOT_VERSION: "4.3"
-
 jobs:
   export-android:
     runs-on: ubuntu-22.04
@@ -19,25 +16,8 @@ jobs:
       - name: Unzip project
         run: unzip -q CarromZone-project.zip
 
-      - name: Setup Godot and signing
-        run: |
-          mkdir -p ~/.local/share/godot/export_templates ~/.config/godot
-          if [ "$HOME" != "/root" ]; then mv /root/.local/share/godot/export_templates/${GODOT_VERSION}.stable ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable; fi
-          keytool -keyalg RSA -genkeypair -alias androiddebugkey -keypass android -keystore debug.keystore -storepass android -dname "CN=Android Debug,O=Android,C=US" -validity 9999 -deststoretype pkcs12
-          mv debug.keystore /root/debug.keystore
-          for f in editor_settings-4.tres editor_settings-4.3.tres; do
-            printf '%s\n' '[gd_resource type="EditorSettings" format=3]' '' '[resource]' 'export/android/android_sdk_path = "/usr/lib/android-sdk"' 'export/android/debug_keystore = "/root/debug.keystore"' 'export/android/debug_keystore_user = "androiddebugkey"' 'export/android/debug_keystore_pass = "android"' > ~/.config/godot/$f
-          done
-
-      - name: Import resources
-        working-directory: carrom-zone
-        run: godot --headless --verbose --editor --quit || true
-
-      - name: Export APK
-        working-directory: carrom-zone
-        run: |
-          mkdir -p build
-          godot --headless --verbose --export-debug "Android" build/CarromZone.apk
+      - name: Build APK
+        run: bash carrom-zone/ci/build.sh
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
